@@ -34,8 +34,11 @@ logger = logging.getLogger(__name__)
 # Initialize Flask app
 app = Flask(__name__)
 
-# CORS(app, resources={r"/*": {"origins": "https://image-editor-amq7.onrender.com"}})
-CORS(app)
+CORS(app, resources={r"/*": {"origins": [
+    "https://image-editor-amq7.onrender.com",
+    "http://127.0.0.1:5500",
+    "http://localhost:5500"
+]}})
 
 # Log environment setup
 api_key = os.environ.get("OPENAI_API_KEY")
