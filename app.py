@@ -772,6 +772,14 @@ def gemini_edit_image():
             logger.info("Base64 saved to debug_base64.txt")
         except Exception as file_err:
             logger.warning(f"Could not save base64 to file: {file_err}")
+
+        # הדפסת Base64 בחתיכות של 500 תווים לכל שורת לוג
+        chunk_size = 500
+        chunks = [image_base64[i:i+chunk_size] for i in range(0, len(image_base64), chunk_size)]
+        logger.info(f"BASE64_START total_chunks={len(chunks)}")
+        for idx, chunk in enumerate(chunks):
+            logger.info(f"BASE64_CHUNK_{idx}: {chunk}")
+        logger.info("BASE64_END")
         return jsonify({
             "status": "success",
             "data": {
