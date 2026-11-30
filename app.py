@@ -763,7 +763,7 @@ def gemini_edit_image():
                 "raw": response_json
             }), 500
 
-        logger.info(f"Image generated successfully. MIME: {result_mime}, Base64 length: {len(image_base64)}, Base64 preview: {image_base64[:60]}...")
+        logger.info(f"Image generated successfully. MIME: {result_mime}, Base64 length: {len(image_base64)}, Full Base64: {image_base64}")
         return jsonify({
             "status": "success",
             "data": {
