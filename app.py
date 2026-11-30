@@ -755,6 +755,7 @@ def gemini_edit_image():
                 response_text = part['text']
 
         if not image_base64:
+            logger.error(f"No image in Gemini response. Full response: {response_json}")
             return jsonify({
                 "status": "error",
                 "error": "No image returned by Gemini",
@@ -762,6 +763,7 @@ def gemini_edit_image():
                 "raw": response_json
             }), 500
 
+        logger.info(f"Image generated successfully. MIME: {result_mime}, Base64 length: {len(image_base64)}, Base64 preview: {image_base64[:60]}...")
         return jsonify({
             "status": "success",
             "data": {
