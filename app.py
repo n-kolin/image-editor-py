@@ -665,6 +665,118 @@ if __name__ == "__main__":
 
 
 
+@app.route('/gemini-edit-image', methods=['POST'])
+def gemini_edit_image():
+    """
+    מקבל תמונה, פרומפט, מודל גמיני ו-API Key,
+    שולח לגמיני ומחזיר base64 של התמונה שנוצרה.
+
+    Form data:
+        - image: קובץ תמונה
+        - prompt: הפרומפט לגמיני
+        - model: שם המודל (לדוגמה: gemini-2.0-flash-exp-image-generation)
+        - api_key: מפתח ה-API של גמיני
+    """
+    logger.info("gemini-edit-image endpoint accessed")
+
+    try:
+        # קריאת השדות מה-form
+        prompt = request.form.get('prompt')
+        model_name = request.form.get('model', 'gemini-2.0-flash-exp-image-generation')
+        user_api_key = request.form.get('api_key')
+        image_file = request.files.get('image')
+
+        # ולידציה
+        if not prompt:
+            return jsonify({"status": "error", "error": "Missing 'prompt' field"}), 400
+        if not user_api_key:
+            return jsonify({"status": "error", "error": "Missing 'api_key' field"}), 400
+        if not image_file:
+            return jsonify({"status": "error", "error": "Missing 'image' file"}), 400
+
+        logger.info(f"Model: {model_name}, Prompt: {prompt}")
+
+        # קריאת בייטים מהתמונה והמרה ל-base64 לשליחה ל-Gemini
+        image_bytes = image_file.read()
+        mime_type = image_file.mimetype or 'image/jpeg'
+        image_b64 = base64.b64encode(image_bytes).decode('utf-8')
+
+        # בניית בקשה ל-Gemini REST API
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        headers = {
+            "x-goog-api-key": user_api_key,
+            "Content-Type": "application/json"
+        }
+        body = {
+            "contents": [{
+                "parts": [
+                    {
+                        "inlineData": {
+                            "mimeType": mime_type,
+                            "data": image_b64
+                        }
+                    },
+                    {"text": prompt}
+                ]
+            }],
+            "generationConfig": {
+                "responseModalities": ["IMAGE", "TEXT"]
+            }
+        }
+
+        response = requests.post(url, headers=headers, json=body, timeout=120)
+        logger.info(f"Gemini response status: {response.status_code}")
+
+        if response.status_code != 200:
+            logger.error(f"Gemini API error: {response.text}")
+            return jsonify({
+                "status": "error",
+                "error": f"Gemini API returned {response.status_code}",
+                "details": response.json()
+            }), response.status_code
+
+        response_json = response.json()
+        logger.debug(f"Gemini response: {response_json}")
+
+        # חיפוש תמונה בתשובה
+        parts = response_json.get('candidates', [{}])[0].get('content', {}).get('parts', [])
+        image_base64 = None
+        response_text = None
+
+        for part in parts:
+            if 'inlineData' in part:
+                image_base64 = part['inlineData']['data']
+                result_mime = part['inlineData'].get('mimeType', 'image/png')
+            if 'text' in part:
+                response_text = part['text']
+
+        if not image_base64:
+            return jsonify({
+                "status": "error",
+                "error": "No image returned by Gemini",
+                "text": response_text,
+                "raw": response_json
+            }), 500
+
+        return jsonify({
+            "status": "success",
+            "data": {
+                "base64": image_base64,
+                "mimeType": result_mime,
+                "text": response_text
+            }
+        })
+
+    except Exception as e:
+        logger.error(f"Error in gemini-edit-image: {str(e)}")
+        logger.error(traceback.format_exc())
+        return jsonify({
+            "status": "error",
+            "error_type": type(e).__name__,
+            "error": str(e)
+        }), 500
+
+
 @app.route('/img-gem', methods=['GET'])
 def text_to_image_gem():
 # הגדרת API Key (ניתן לקחת ממשתני סביבה)
