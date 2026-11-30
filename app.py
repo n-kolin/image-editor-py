@@ -15,7 +15,7 @@ import logging
 from dotenv import load_dotenv
 import google.generativeai as genai
 
-# from flask_cors import CORS
+from flask_cors import CORS
 
 # Load environment variables
 load_dotenv()
@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 
 # CORS(app, resources={r"/*": {"origins": "https://image-editor-amq7.onrender.com"}})
+CORS(app)
 
 # Log environment setup
 api_key = os.environ.get("OPENAI_API_KEY")
