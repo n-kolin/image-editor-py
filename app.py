@@ -804,6 +804,28 @@ def debug_base64():
         return jsonify({"status": "error", "error": str(e)}), 500
 
 
+@app.route('/debug-image', methods=['GET'])
+def debug_image():
+    """מציג את התמונה האחרונה ישירות בדפדפן"""
+    try:
+        with open("debug_base64.txt", "r") as f:
+            data = f.read().strip()
+        html = f"""<!DOCTYPE html>
+<html>
+<head><title>Debug Image</title></head>
+<body style="background:#111;text-align:center;padding:20px;">
+  <h2 style="color:white;">Last Generated Image</h2>
+  <img src="data:image/jpeg;base64,{data}" style="max-width:100%;border-radius:10px;" />
+  <p style="color:#aaa;">Base64 length: {len(data)}</p>
+</body>
+</html>"""
+        return html, 200, {'Content-Type': 'text/html'}
+    except FileNotFoundError:
+        return "<h2>No image yet – call /gemini-edit-image first</h2>", 404
+    except Exception as e:
+        return f"<h2>Error: {e}</h2>", 500
+
+
 @app.route('/img-gem', methods=['GET'])
 def text_to_image_gem():
 # הגדרת API Key (ניתן לקחת ממשתני סביבה)
