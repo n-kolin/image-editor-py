@@ -763,7 +763,15 @@ def gemini_edit_image():
                 "raw": response_json
             }), 500
 
-        logger.info(f"Image generated successfully. MIME: {result_mime}, Base64 length: {len(image_base64)}, Full Base64: {image_base64}")
+        logger.info(f"Image generated successfully. MIME: {result_mime}, Base64 length: {len(image_base64)}")
+        
+        # שמירת Base64 לקובץ לצורך debug
+        try:
+            with open("debug_base64.txt", "w") as f:
+                f.write(image_base64)
+            logger.info("Base64 saved to debug_base64.txt")
+        except Exception as file_err:
+            logger.warning(f"Could not save base64 to file: {file_err}")
         return jsonify({
             "status": "success",
             "data": {
@@ -781,6 +789,19 @@ def gemini_edit_image():
             "error_type": type(e).__name__,
             "error": str(e)
         }), 500
+
+
+@app.route('/debug-base64', methods=['GET'])
+def debug_base64():
+    """מחזיר את ה-Base64 האחרון ששמרנו לקובץ"""
+    try:
+        with open("debug_base64.txt", "r") as f:
+            data = f.read()
+        return jsonify({"status": "success", "length": len(data), "base64": data})
+    except FileNotFoundError:
+        return jsonify({"status": "error", "error": "No debug file found yet"}), 404
+    except Exception as e:
+        return jsonify({"status": "error", "error": str(e)}), 500
 
 
 @app.route('/img-gem', methods=['GET'])
